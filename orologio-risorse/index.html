@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orologio delle Risorse</title>
+<meta name="claude:search" content="Dashboard interattiva in italiano con conto alla rovescia in tempo reale per l’esaurimento di petrolio, gas, carbone, uranio, metalli, litio, fosfati e suolo fertile. Un cursore permette di simulare la crescita dei consumi. Ricorda un orologio del collasso delle risorse o un contatore di riserve.">
+<style>
+:root{--bg:#0b1016;--card:#141c26;--tx:#e8eef5;--mu:#8a9bb0;--bd:#223042;--ok:#3ddc97;--wa:#ffb547;--ko:#ff5d5d;--ac:#5aa9ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f3f6fa;--card:#fff;--tx:#14202e;--mu:#5d6e82;--bd:#d9e1ea}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{margin:0;font-size:clamp(24px,5vw,38px);letter-spacing:-.5px}
+.sub{color:var(--mu);margin:4px 0 18px}
+.hero{background:linear-gradient(135deg,#3a1218,#16202c);border:1px solid #5a2a30;border-radius:18px;padding:20px;margin-bottom:18px;color:#fff}
+.hero small{opacity:.75;text-transform:uppercase;letter-spacing:1.5px;font-size:12px}
+.hero h2{margin:4px 0 10px;font-size:24px}
+.cd{display:flex;gap:8px;flex-wrap:wrap}
+.u{min-width:62px;text-align:center;background:rgba(255,255,255,.08);border-radius:10px;padding:6px 8px}
+.u b{display:block;font:700 22px ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.u i{font-style:normal;font-size:11px;opacity:.7}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:99px;padding:6px 13px;cursor:pointer}
+button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.sl{flex:1 1 260px}
+.sl label{display:block;font-size:13px;color:var(--mu)}
+.sl b{color:var(--tx)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;border-top:4px solid var(--k)}
+.c h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.tag{font-size:11px;color:var(--mu);font-weight:400;border:1px solid var(--bd);border-radius:99px;padding:1px 8px;align-self:center}
+.yr{font:700 28px ui-monospace,Menlo,Consolas,monospace;color:var(--k);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.t{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mu);font-variant-numeric:tabular-nums}
+.bar{height:7px;background:var(--bd);border-radius:9px;margin:10px 0;overflow:hidden}
+.bar div{height:100%;background:var(--k);border-radius:9px}
+.n{font-size:13px;color:var(--mu);margin:0}
+.dt{font-size:12px;color:var(--mu);margin-top:6px}
+.foot{margin-top:24px;color:var(--mu);font-size:13px;border-top:1px solid var(--bd);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>⏳ Orologio delle Risorse</h1>
+<p class="sub">Quanto tempo resta alle risorse naturali, al ritmo di consumo attuale. Conti alla rovescia in tempo reale.</p>
+
+<div class="hero"><small>La prima a finire</small><h2 id="hn"></h2><div class="cd" id="hc"></div></div>
+
+<div class="ctl">
+<div class="chips" id="cats"></div>
+<div class="chips" id="sorts"></div>
+<div class="sl"><label>Variazione annua dei consumi: <b id="gv">0%</b> all’anno</label>
+<input type="range" id="g" min="-3" max="5" step="0.5" value="0"></div>
+</div>
+
+<div class="g" id="grid"></div>
+
+<div class="foot"><b>Come si calcola.</b> Rapporto riserve/produzione (R/P): riserve note divise per il consumo annuo, con ordini di grandezza ricavati da USGS, Energy Institute, FAO e IEA. Sono stime indicative, non previsioni: nuove scoperte, riciclo, tecnologie e prezzi spostano le date. Con il cursore dei consumi la durata si ricalcola con crescita composta. Una risorsa “esaurita” significa riserve economicamente sfruttabili finite, non scomparsa fisica.</div>
+</div>
+
+<script>
+const D=[
+["Petrolio","🛢️","Energia",53,"Ancora la base dei trasporti. Il picco dei consumi è atteso, quello dell’uso no."],
+["Gas naturale","🔥","Energia",49,"Ponte energetico, spinto dal GNL e dal riscaldamento."],
+["Carbone","⛏️","Energia",139,"Il più abbondante dei fossili, ma il più inquinante."],
+["Uranio","☢️","Energia",90,"A prezzi attuali. Con reattori veloci durerebbe millenni."],
+["Rame","🔶","Metalli",40,"Indispensabile per elettrificazione, reti e auto elettriche."],
+["Oro","🥇","Metalli",20,"Le miniere si esauriscono, ma l’oro già estratto si ricicla."],
+["Argento","🥈","Metalli",25,"Fotovoltaico ed elettronica ne divorano sempre di più."],
+["Zinco","🔩","Metalli",21,"Usato per zincare l’acciaio e proteggerlo dalla ruggine."],
+["Nichel","🪙","Metalli",38,"Chiave per l’acciaio inox e le batterie ad alta densità."],
+["Cobalto","🔵","Minerali",55,"Batterie agli ioni di litio, in gran parte dal Congo."],
+["Litio","🔋","Minerali",140,"Le riserve crescono, ma la domanda esplode con le batterie."],
+["Fosfati","🌱","Minerali",300,"Senza fosforo niente fertilizzanti, e non esiste sostituto."],
+["Suolo fertile","🌾","Natura",60,"Stima FAO sull’erosione dello strato superficiale. Dato molto dibattuto."]
+];
+const YMS=365.25*86400e3;
+let cat="Tutte",sort="urg",g=0,cards=[];
+const $=id=>document.getElementById(id);
+function dur(r){if(Math.abs(g)<1e-9)return r;const k=Math.log(1+g),x=1+r*k;return x<=0?Infinity:Math.log(x)/k}
+function col(y){return y<30?"var(--ko)":y<60?"var(--wa)":"var(--ok)"}
+function parts(ms){const s=Math.max(0,Math.floor(ms/1000));const y=Math.floor(s/(YMS/1000)),r=s-y*(YMS/1000);return[y,Math.floor(r/86400),Math.floor(r%86400/3600),Math.floor(r%3600/60),r%60]}
+function fmt(a){return[["anni",a[0]],["giorni",a[1]],["ore",a[2]],["min",a[3]],["sec",a[4]]]}
+function build(){
+  const now=Date.now();
+  let l=D.map(d=>({n:d[0],e:d[1],c:d[2],r:d[3],note:d[4],y:dur(d[3])})).filter(x=>cat==="Tutte"||x.c===cat);
+  l.forEach(x=>x.t=now+x.y*YMS);
+  l.sort((a,b)=>sort==="urg"?a.y-b.y:a.n.localeCompare(b.n,"it"));
+  cards=l;
+  $("grid").innerHTML=l.map((x,i)=>{
+    const inf=!isFinite(x.y),k=inf?"var(--ok)":col(x.y),w=inf?100:Math.min(100,x.y/3);
+    const dt=inf?"A questo ritmo non si esaurisce":"Fine stimata: "+new Date(x.t).toLocaleDateString("it-IT",{year:"numeric",month:"long",day:"numeric"});
+    return `<div class="c" style="--k:${k}"><h3><span>${x.e} ${x.n}</span><span class="tag">${x.c}</span></h3>
+<div class="yr" id="y${i}">${inf?"∞":x.y.toFixed(1)+" anni"}</div><div class="t" id="t${i}"></div>
+<div class="bar"><div style="width:${w}%"></div></div><p class="n">${x.note}</p><div class="dt">${dt}</div></div>`}).join("");
+  const all=D.map(d=>({n:d[0],e:d[1],y:dur(d[3])})).sort((a,b)=>a.y-b.y)[0];
+  all.t=now+all.y*YMS;hero=all;
+  $("hn").textContent=all.e+" "+all.n;
+  $("hc").innerHTML=fmt([0,0,0,0,0]).map((u,i)=>`<div class="u"><b id="h${i}">0</b><i>${u[0]}</i></div>`).join("");
+  tick();
+}
+let hero;
+function tick(){
+  const now=Date.now();
+  cards.forEach((x,i)=>{if(isFinite(x.y)){const p=parts(x.t-now);$("t"+i).textContent=p[0]+"a "+p[1]+"g "+String(p[2]).padStart(2,"0")+":"+String(p[3]).padStart(2,"0")+":"+String(p[4]).padStart(2,"0")}else $("t"+i).textContent="—"});
+  if(hero&&isFinite(hero.y)){const p=parts(hero.t-now);p.forEach((v,i)=>{const e=$("h"+i);if(e)e.textContent=i>1?String(v).padStart(2,"0"):v})}
+}
+function chips(){
+  const cs=["Tutte",...new Set(D.map(d=>d[2]))];
+  $("cats").innerHTML=cs.map(c=>`<button class="${c===cat?"on":""}" data-c="${c}">${c}</button>`).join("");
+  $("sorts").innerHTML=[["urg","Più urgenti"],["az","A–Z"]].map(s=>`<button class="${s[0]===sort?"on":""}" data-s="${s[0]}">${s[1]}</button>`).join("");
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.c)cat=b.dataset.c;if(b.dataset.s)sort=b.dataset.s;chips();build()});
+$("g").addEventListener("input",e=>{g=+e.target.value/100;$("gv").textContent=(g>0?"+":"")+e.target.value+"%";build()});
+chips();build();setInterval(tick,1000);
+</script>
+</body>
+</html>
