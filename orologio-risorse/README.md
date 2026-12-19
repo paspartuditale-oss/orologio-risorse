@@ -90,7 +90,7 @@ Su GitHub vai in **Settings → Pages → Source** e scegli **GitHub Actions**.
 - [ ] Condivisione dello scenario tramite link
 - [ ] Versione in inglese
 
-## 🤝 Contribuire
+## 🤝 Contribuire https://paypal.me/nessuno186folgore
 
 Le proposte sono benvenute. Apri una issue o una pull request, citando la fonte dei dati se modifichi un valore.
 
